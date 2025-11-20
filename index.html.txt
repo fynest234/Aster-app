@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NerdyTips Clone Web</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  body { font-family: Arial, sans-serif; margin: 0; padding: 0; background: #f5f5f5; }
+  header { background: #1E90FF; color: white; padding: 15px; text-align: center; }
+  .container { padding: 15px; }
+  .card { background: white; padding: 15px; margin: 10px 0; border-radius: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.2); }
+  button { padding: 10px; margin-top: 10px; width: 100%; background: #1E90FF; color: white; border: none; border-radius: 5px; }
+  h2 { margin-top: 0; }
+  canvas { max-width: 100%; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>NerdyTips Clone Web</h1>
+</header>
+
+<div class="container" id="matchesContainer">
+  <!-- Matches will appear here -->
+</div>
+
+<script>
+// Preloaded upcoming matches
+const upcomingMatches = [
+  {home: "Team A", away: "Team B", home_form: 0.8, away_form: 0.6, home_goals_avg: 1.5, away_goals_avg: 1.2, odds_home: 2.1, odds_draw: 3.2, odds_away: 3.5},
+  {home: "Team C", away: "Team D", home_form: 0.5, away_form: 0.7, home_goals_avg: 1.0, away_goals_avg: 1.3, odds_home: 2.5, odds_draw: 3.0, odds_away: 2.8},
+  {home: "Team E", away: "Team F", home_form: 0.7, away_form: 0.6, home_goals_avg: 1.3, away_goals_avg: 1.1, odds_home: 2.2, odds_draw: 3.1, odds_away: 3.0}
+];
+
+// Function to create match cards
+function loadMatches() {
+  const container = document.getElementById("matchesContainer");
+  upcomingMatches.forEach((match, index) => {
+    const card = document.createElement("div");
+    card.className = "card";
+    card.innerHTML = `
+      <h2>${match.home} vs ${match.away}</h2>
+      <p>Odds: Home ${match.odds_home}, Draw ${match.odds_draw}, Away ${match.odds_away}</p>
+      <button onclick="predictMatch(${index})">Predict</button>
+      <div id="result-${index}" style="margin-top:10px;"></div>
+      <canvas id="chart-${index}" style="margin-top:10px;"></canvas>
+    `;
+    container.appendChild(card);
+  });
+}
+
+// Prediction logic
+function predictMatch(index) {
+  const match = upcomingMatches[index];
+  const total_form = match.home_form + match.away_form;
+  const outcome = {
+    home_win: match.home_form / total_form,
+    draw: 0.2,
+    away_win: match.away_form / total_form
+  };
+
+  const goals_pred = (match.home_goals_avg + match.away_goals_avg)/2;
+  const over_under = goals_pred > 2.5 ? "Over 2.5" : "Under 2.5";
+  const btts = (match.home_goals_avg > 0 && match.away_goals_avg > 0) ? "Yes" : "No";
+
+  const ev_home = (outcome.home_win * match.odds_home - 1).toFixed(2);
+  const ev_draw = (outcome.draw * match.odds_draw - 1).toFixed(2);
+  const ev_away = (outcome.away_win * match.odds_away - 1).toFixed(2);
+
+  document.getElementById(`result-${index}`).innerHTML = `
+    <p>Outcome Probabilities: Home ${(outcome.home_win*100).toFixed(0)}% | Draw ${(outcome.draw*100).toFixed(0)}% | Away ${(outcome.away_win*100).toFixed(0)}%</p>
+    <p>Over/Under: ${over_under}</p>
+    <p>BTTS: ${btts}</p>
+    <p>Expected Value (EV): Home ${ev_home} | Draw ${ev_draw} | Away ${ev_away}</p>
+  `;
+
+  const ctx = document.getElementById(`chart-${index}`).getContext('2d');
+  if(window[`chart${index}`]) window[`chart${index}`].destroy();
+  window[`chart${index}`] = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: [match.home, match.away],
+      datasets: [{ label: 'Team Confidence', data: [match.home_form, match.away_form], backgroundColor: ['#1E90FF','#FF4500'] }]
+    },
+    options: { scales: { y: { beginAtZero:true, max:1 } } }
+  });
+}
+
+// Load matches on page load
+loadMatches();
+</script>
+
+</body>
+</html>
